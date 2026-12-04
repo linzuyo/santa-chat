@@ -94,6 +94,71 @@
     .msg-pop {
       animation: popSlideIn 0.2s ease-out forwards;
     }
+
+    /* ========== 手機版響應式修正（僅調整排版，不影響功能） ========== */
+    html { -webkit-text-size-adjust: 100%; }
+    img, video { max-width: 100%; }
+
+    @media (max-width: 767px) {
+      /* 導演頂部列：資訊區獨占一行，按鈕列排在下方並可自動換行 */
+      #hostDashboard .host-hdr { align-items: flex-start; row-gap: 0.5rem; }
+      #hostDashboard .host-hdr-info { flex: 1 1 100% !important; min-width: 0; }
+      #hostDashboard .host-hdr-actions {
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+      }
+      #hostDashboard .host-hdr-actions > button { flex: 0 0 auto; white-space: nowrap; }
+      #hostDashboard #btnToggleSound { margin-left: auto; }
+
+      /* 房號與綁定狀態：允許換行，不再被截斷 */
+      #hostDashboard #hostRoomCodeDisplay { word-break: break-all; }
+      #hostDashboard #lockStatusLabel {
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+        line-height: 1.4;
+      }
+
+      /* 控制台卡片內文字與按鈕：避免溢出 */
+      #hostControlSection { overflow-x: hidden; }
+      #hostControlSection h2 { line-height: 1.35; }
+      #hostControlSection button,
+      #hostControlSection label { text-align: center; }
+      #hostControlSection .role-switch-btn { padding: 0.5rem 0.25rem; }
+      #hostMonitorSection .truncate { min-width: 0; }
+
+      /* 聊天泡泡與媒體：依螢幕寬度自適應 */
+      #hostMonitorMessages, #babyChatMessages { overflow-x: hidden; }
+      #hostMonitorMessages .bubble-left, #hostMonitorMessages .bubble-right,
+      #babyChatMessages .bubble-left, #babyChatMessages .bubble-right {
+        max-width: 100% !important;
+        min-width: 0;
+      }
+      #hostMonitorMessages img.cursor-zoom-in, #babyChatMessages img.cursor-zoom-in,
+      #hostMonitorMessages video, #babyChatMessages video {
+        max-width: 100% !important;
+        height: auto;
+      }
+
+      /* 彈窗在矮螢幕可捲動 */
+      #qrModal > div { max-height: 92dvh; overflow-y: auto; }
+      #qrcodeCanvasBox { max-width: 100%; }
+      #qrcodeCanvasBox img, #qrcodeCanvasBox canvas { max-width: 100%; height: auto !important; }
+      #modalRoomCodeText { word-break: break-all; }
+    }
+
+    /* 超小螢幕 (≤ 360px) */
+    @media (max-width: 380px) {
+      #hostDashboard .host-hdr-actions > button { padding-left: 0.5rem; padding-right: 0.5rem; }
+      #hostControlSection .grid-cols-2 > button,
+      #hostControlSection .grid-cols-2 > label { font-size: 11px; padding-left: 0.375rem; padding-right: 0.375rem; }
+    }
+
+    /* 手機橫向（高度很矮）：縮小頂部留白，讓內容區有空間 */
+    @media (max-height: 480px) and (orientation: landscape) {
+      #entryScreen > div { margin-top: 0.5rem; margin-bottom: 0.5rem; }
+    }
   </style>
 </head>
 <body class="bg-slate-900 text-slate-800 select-none">
@@ -159,8 +224,8 @@
   <div id="hostDashboard" class="hidden h-[100dvh] w-full flex flex-col bg-slate-100 overflow-hidden">
     
     <!-- 頂部導覽與智慧白名單狀態列 -->
-    <header class="bg-[#1E2638] text-white px-3 sm:px-5 py-2.5 safe-pt flex flex-wrap items-center justify-between gap-2 shadow-md shrink-0 z-20">
-      <div class="flex items-center gap-2 min-w-0 flex-1">
+    <header class="host-hdr bg-[#1E2638] text-white px-3 sm:px-5 py-2.5 safe-pt flex flex-wrap items-center justify-between gap-2 shadow-md shrink-0 z-20">
+      <div class="host-hdr-info flex items-center gap-2 min-w-0 flex-1">
         <span class="text-xl shrink-0">🎬</span>
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2 flex-wrap">
@@ -178,7 +243,7 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <div class="host-hdr-actions flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button id="btnOpenGuideModal" type="button" class="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1 shadow transition active:scale-95" title="開啟導演端軟體使用說明">
           <span>📖</span><span>使用說明</span>
         </button>
@@ -252,7 +317,7 @@
 
         <!-- 卡片 1：三方角色扮演發話台 -->
         <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200 space-y-3">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
               <span>🎭</span><span>1. 選擇發話角色與傳送內容</span>
             </h2>
