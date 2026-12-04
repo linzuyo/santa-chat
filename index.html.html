@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>北極聖誕秘密基地 (3)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <!-- PeerJS 1.5.4 CDN -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- QRCode.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    * {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 經典 LINE 群組聊天室背景色與細緻雪點 */
+    .line-chat-bg {
+      background-color: #8CABD9;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.22) 1.5px, transparent 1.5px),
+        radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+      background-size: 48px 48px;
+      background-position: 0 0, 24px 24px;
+    }
+
+    /* 左側對方氣泡尖角 */
+    .bubble-left::before {
+      content: "";
+      position: absolute;
+      top: 9px;
+      left: -6px;
+      width: 0;
+      height: 0;
+      border-top: 5px solid transparent;
+      border-bottom: 6px solid transparent;
+      border-right: 7px solid #FFFFFF;
+    }
+
+    /* 右側我方氣泡尖角 */
+    .bubble-right::before {
+      content: "";
+      position: absolute;
+      top: 9px;
+      right: -6px;
+      width: 0;
+      height: 0;
+      border-top: 5px solid transparent;
+      border-bottom: 6px solid transparent;
+      border-left: 7px solid #85E249;
+    }
+
+    /* 柔和捲軸 */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.35);
+      border-radius: 9999px;
+    }
+
+    @keyframes popSlideIn {
+      0% { opacity: 0; transform: translateY(6px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .msg-pop {
+      animation: popSlideIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-800 h-[100dvh] w-screen overflow-hidden select-none">
+
+  <!-- 全域輕量通知吐司 (取代 alert) -->
+  <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-[92%] max-w-md"></div>
+
+  <!-- ==================== 1. 初始身分選擇畫面 ==================== -->
+  <div id="entryScreen" class="h-full w-full flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-red-950 to-emerald-950 overflow-y-auto">
+    <div class="w-full max-w-md bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl p-6 sm:p-8 border border-white/25 text-center space-y-6">
+      <div class="space-y-2">
+        <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-tr from-red-100 to-amber-100 text-4xl shadow-inner mb-1">
+          🎄
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">北極聖誕秘密群組</h1>
+        <p class="text-xs sm:text-sm text-slate-500">雙裝置加密點對點連線 ‧ 支援跨天存檔接續對話</p>
+      </div>
+
+      <div class="space-y-3 pt-1">
+        <!-- 導演端按鈕 -->
+        <button id="btnStartHost" type="button" class="w-full group flex items-center gap-4 p-4 rounded-2xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white shadow-lg shadow-red-600/25 transition-all active:scale-[0.98] text-left">
+          <span class="text-3xl bg-white/20 p-2.5 rounded-xl shrink-0">🎅</span>
+          <div class="flex-1 min-w-0">
+            <div class="font-bold text-base sm:text-lg">我是導演（大人控制端）</div>
+            <div class="text-xs text-red-100 mt-0.5">產生專屬 QR Code、設定頭像、匯出/匯入紀錄檔</div>
+          </div>
+          <svg class="w-5 h-5 text-white/80 group-hover:translate-x-1 transition-transform shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+
+        <!-- 寶貝端按鈕 -->
+        <button id="btnShowKidJoin" type="button" class="w-full group flex items-center gap-4 p-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition-all active:scale-[0.98] text-left">
+          <span class="text-3xl bg-white/20 p-2.5 rounded-xl shrink-0">🎄</span>
+          <div class="flex-1 min-w-0">
+            <div class="font-bold text-base sm:text-lg">進入聖誕群組（寶貝純淨聊天室）</div>
+            <div class="text-xs text-emerald-100 mt-0.5">輸入北極通關密語或掃描 QR Code 開始聊天</div>
+          </div>
+          <svg class="w-5 h-5 text-white/80 group-hover:translate-x-1 transition-transform shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 手動輸入通關密語區塊 -->
+      <div id="manualJoinBox" class="hidden pt-3 border-t border-slate-200 space-y-2.5 text-left">
+        <label for="manualRoomInput" class="block text-xs font-bold text-slate-600">請輸入北極通關密語（例如：santa-xmas-2026-8492）</label>
+        <div class="flex gap-2">
+          <input id="manualRoomInput" type="text" placeholder="santa-xmas-2026-XXXX" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 select-text" />
+          <button id="btnManualConnect" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shrink-0 active:scale-95 transition">
+            進入群組
+          </button>
+        </div>
+      </div>
+
+      <div class="text-[11px] text-slate-400 bg-slate-100 rounded-xl p-3 leading-relaxed">
+        🛡️ 內建三道安全防護：高強度隨機房號、單一裝置白名單鎖定、純文字防注入渲染。
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. 導演控制台畫面 (Host Dashboard) ==================== -->
+  <div id="hostDashboard" class="hidden h-full w-full flex flex-col bg-slate-100 overflow-hidden">
+    
+    <!-- 頂部導覽與連線狀態列 -->
+    <header class="bg-[#1E2638] text-white px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-md shrink-0 z-20">
+      <div class="flex items-center gap-2.5">
+        <span class="text-xl">🎬</span>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-sm sm:text-base">聖誕導演控制台</h1>
+            <span id="hostConnBadge" class="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-medium">
+              <span id="hostConnDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+              <span id="hostConnText">正在建立北極專線...</span>
+            </span>
+          </div>
+          <div class="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
+            <span>通關房號：</span>
+            <code id="hostRoomCodeDisplay" class="text-emerald-300 font-mono font-bold select-all">---</code>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="btnOpenQrModal" type="button" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold flex items-center gap-1 shadow transition active:scale-95">
+          <span>📱</span><span>掃碼/連結</span>
+        </button>
+        <button id="btnUnlockPeer" type="button" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-bold flex items-center gap-1 shadow transition active:scale-95" title="解除目前平板的單一連線鎖定，重新配對新裝置">
+          <span>🔓</span><span>解除鎖定</span>
+        </button>
+        <button id="btnToggleSound" type="button" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs border border-slate-700" title="切換新訊息提示音">
+          🔔
+        </button>
+      </div>
+    </header>
+
+    <!-- 主工作區：桌機左右雙欄 / 手機上下分區 -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+      
+      <!-- 左／上區：即時對話實況監控窗 -->
+      <section class="flex-1 lg:w-[45%] flex flex-col border-b lg:border-b-0 lg:border-r border-slate-300 bg-[#8CABD9] min-h-[38%] lg:h-full relative">
+        <!-- 監控窗標題列 -->
+        <div class="bg-[#1E2638]/95 text-white px-3.5 py-2 flex items-center justify-between text-xs shrink-0 shadow-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+            <span id="monitorGroupTitle" class="font-bold truncate">北極聖誕秘密基地 (3)</span>
+            <span class="text-[10px] text-slate-400 shrink-0">即時實況</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="newKidReplyBadge" class="hidden px-2 py-0.5 rounded-full bg-rose-500 text-white font-bold text-[11px] animate-bounce">
+              ✨ 新回覆！
+            </span>
+            <button id="btnClearChat" type="button" class="text-[11px] text-slate-300 hover:text-white underline">
+              清空對話
+            </button>
+          </div>
+        </div>
+
+        <!-- 監控訊息捲動區 -->
+        <div id="hostMonitorMessages" class="flex-1 overflow-y-auto p-3 space-y-3 line-chat-bg select-text"></div>
+      </section>
+
+      <!-- 右／下區：導演操作面板 -->
+      <section class="flex-1 lg:w-[55%] flex flex-col bg-slate-50 overflow-y-auto p-3 sm:p-4 space-y-4">
+        
+        <!-- 卡片 1：三方角色扮演發話台 -->
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <span>🎭</span><span>1. 選擇發話角色與傳送內容</span>
+            </h2>
+            <span id="activeRoleBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700">
+              目前扮演：聖誕老公公
+            </span>
+          </div>
+
+          <!-- 角色切換按鈕 -->
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-role="santa" class="role-switch-btn flex flex-col items-center justify-center p-2.5 rounded-xl border-2 border-red-500 bg-red-50 text-red-800 font-bold text-xs transition active:scale-95">
+              <img id="btnRoleSantaImg" alt="聖誕老公公" class="w-9 h-9 rounded-full object-cover mb-1 border border-red-200 bg-white" />
+              <span id="btnRoleSantaName" class="truncate max-w-full">聖誕老公公</span>
+            </button>
+            <button type="button" data-role="elf" class="role-switch-btn flex flex-col items-center justify-center p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-bold text-xs transition active:scale-95">
+              <img id="btnRoleElfImg" alt="聖誕小精靈" class="w-9 h-9 rounded-full object-cover mb-1 border border-slate-200 bg-white" />
+              <span id="btnRoleElfName" class="truncate max-w-full">聖誕小精靈</span>
+            </button>
+            <button type="button" data-role="kid" class="role-switch-btn flex flex-col items-center justify-center p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-bold text-xs transition active:scale-95">
+              <div class="w-9 h-9 rounded-full bg-[#85E249]/30 text-emerald-800 flex items-center justify-center text-lg mb-1 border border-emerald-200">👶</div>
+              <span id="btnRoleKidName" class="truncate max-w-full">代打寶貝</span>
+            </button>
+          </div>
+
+          <!-- 暖心聖誕快捷台詞 -->
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-medium text-slate-500">⚡ 暖心聖誕快捷台詞（點擊直接發送）：</div>
+            <div id="quickPhrasesBox" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- 文字輸入與發送 -->
+          <div class="flex gap-2 items-end pt-1">
+            <textarea id="hostTextInput" rows="2" placeholder="輸入要發送的對話內容... (Enter 送出)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 resize-none select-text"></textarea>
+            <button id="btnHostSendText" type="button" class="px-4 py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm shadow transition active:scale-95 shrink-0">
+              發送
+            </button>
+          </div>
+
+          <!-- 多媒體上傳：照片 & 影片 -->
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <label class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold cursor-pointer transition active:scale-95">
+              <span>🖼️</span><span>傳送照片（自動壓縮）</span>
+              <input id="hostPhotoInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" />
+            </label>
+            <label class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-bold cursor-pointer transition active:scale-95">
+              <span>🎬</span><span>傳送本機影片</span>
+              <input id="hostVideoInput" type="file" accept="video/mp4,video/quicktime,video/webm" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- 卡片 2：存檔管理區（匯出紀錄檔 / 匯入紀錄檔） -->
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <span>💾</span><span>2. 跨天存檔管理（保存頭像與對話進度）</span>
+            </h2>
+          </div>
+          <p class="text-xs text-slate-500 leading-relaxed">
+            每天聊完後可將自訂頭像、角色名稱與所有聊天紀錄（含圖片）匯出成 <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">.json</code> 檔案；隔天重開網頁時匯入，即可無縫接續對話並同步給寶貝端！
+          </p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btnExportSave" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-xs transition active:scale-95">
+              <span>📥</span><span>匯出紀錄檔 (.json)</span>
+            </button>
+            <label class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs shadow-xs cursor-pointer transition active:scale-95">
+              <span>📤</span><span>匯入紀錄檔 (.json)</span>
+              <input id="inputImportSave" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- 卡片 3：角色頭像與群組名稱設定 -->
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200 space-y-3">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <span>📸</span><span>3. 角色頭像與群組設定（即時同步平板）</span>
+          </h2>
+
+          <!-- 群組名稱與寶貝名稱 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="inputGroupName" class="block text-[11px] font-bold text-slate-600 mb-1">群組標題名稱</label>
+              <input id="inputGroupName" type="text" value="北極聖誕秘密基地 (3)" maxlength="24" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400 select-text" />
+            </div>
+            <div>
+              <label for="inputKidName" class="block text-[11px] font-bold text-slate-600 mb-1">寶貝顯示名稱（後台代打標籤）</label>
+              <input id="inputKidName" type="text" value="我" maxlength="16" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400 select-text" />
+            </div>
+          </div>
+
+          <!-- 聖誕老公公 & 小精靈大頭貼上傳 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <!-- 聖誕老公公 -->
+            <div class="flex items-center gap-3 p-2.5 rounded-xl bg-red-50/70 border border-red-100">
+              <div class="relative shrink-0">
+                <img id="settingSantaAvatar" alt="聖誕老公公頭像" class="w-14 h-14 rounded-full object-cover border-2 border-white shadow bg-white" />
+                <label class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-red-600 text-white flex items-center justify-center text-xs cursor-pointer shadow hover:bg-red-500" title="上傳聖誕老公公大頭貼">
+                  📷
+                  <input id="uploadSantaAvatar" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" />
+                </label>
+              </div>
+              <div class="flex-1 min-w-0 space-y-1">
+                <label for="inputSantaName" class="block text-[11px] font-bold text-red-800">聖誕老人名稱</label>
+                <input id="inputSantaName" type="text" value="聖誕老公公" maxlength="16" class="w-full px-2.5 py-1.5 rounded-lg border border-red-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-400 select-text" />
+              </div>
+            </div>
+
+            <!-- 聖誕小精靈 -->
+            <div class="flex items-center gap-3 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100">
+              <div class="relative shrink-0">
+                <img id="settingElfAvatar" alt="聖誕小精靈頭像" class="w-14 h-14 rounded-full object-cover border-2 border-white shadow bg-white" />
+                <label class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs cursor-pointer shadow hover:bg-emerald-500" title="上傳聖誕小精靈大頭貼">
+                  📷
+                  <input id="uploadElfAvatar" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" />
+                </label>
+              </div>
+              <div class="flex-1 min-w-0 space-y-1">
+                <label for="inputElfName" class="block text-[11px] font-bold text-emerald-800">小精靈名稱</label>
+                <input id="inputElfName" type="text" value="聖誕小精靈" maxlength="16" class="w-full px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400 select-text" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== 3. 寶貝端純淨 LINE 聊天室 (Kid Pure Chat Mode) ==================== -->
+  <div id="kidChatScreen" class="hidden h-full w-full flex flex-col bg-[#8CABD9] max-w-2xl mx-auto shadow-2xl">
+    <!-- LINE 風格深藍標題列（完全無任何後台按鈕） -->
+    <header class="bg-[#1E2638] text-white px-3.5 py-3 flex items-center justify-between shadow-md shrink-0 z-10">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="text-white/85 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 id="kidHeaderGroupName" class="font-bold text-base tracking-wide truncate">北極聖誕秘密基地 (3)</h1>
+            <span id="kidConnDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0" title="連線狀態"></span>
+          </div>
+          <p id="kidStatusText" class="text-[11px] text-slate-300 truncate">正在連線至北極基地...</p>
+        </div>
+      </div>
+      <div class="text-base shrink-0">🎄</div>
+    </header>
+
+    <!-- 聊天訊息列表 -->
+    <main id="kidChatMessages" class="flex-1 overflow-y-auto p-3.5 space-y-3.5 line-chat-bg select-text"></main>
+
+    <!-- 底部輸入框與傳送照片按鈕 -->
+    <footer class="bg-white border-t border-slate-200 px-2.5 py-2 flex items-end gap-2 shrink-0">
+      <label class="p-2 rounded-full text-slate-500 hover:bg-slate-100 active:scale-95 cursor-pointer transition shrink-0" title="傳送照片給聖誕老公公">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        <input id="kidPhotoInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" />
+      </label>
+
+      <div class="flex-1 bg-slate-100 rounded-2xl px-3.5 py-2 flex items-center border border-slate-200 focus-within:border-emerald-500 focus-within:bg-white transition">
+        <input id="kidTextInput" type="text" placeholder="輸入訊息給聖誕老公公..." class="w-full bg-transparent text-sm text-slate-800 focus:outline-none select-text" />
+      </div>
+
+      <button id="btnKidSend" type="button" class="p-2.5 rounded-full bg-[#06C755] hover:bg-[#05b34c] text-white shadow active:scale-95 transition shrink-0" title="傳送">
+        <svg class="w-5 h-5 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+        </svg>
+      </button>
+    </footer>
+  </div>
+
+  <!-- ==================== 4. 導演專屬 QR Code 與連線分享彈窗 ==================== -->
+  <div id="qrModal" class="hidden fixed inset-0 z-40 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center relative">
+      <button id="btnCloseQrModal" type="button" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold">✕</button>
+
+      <div class="space-y-1">
+        <span class="inline-block px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-bold">孩子平板專用連線碼</span>
+        <h3 class="text-lg font-bold text-slate-900">讓寶貝掃描進入秘密群組</h3>
+        <p class="text-xs text-slate-500">掃描後自動帶入通關密語並進入純淨聊天室，首位連入後即自動啟動單一連線白名單鎖定。</p>
+      </div>
+
+      <!-- QR Code 渲染區 -->
+      <div class="flex justify-center py-2">
+        <div id="qrcodeCanvasBox" class="p-3 bg-white border-2 border-slate-200 rounded-2xl shadow-inner"></div>
+      </div>
+
+      <div class="bg-slate-100 rounded-xl p-2.5 text-xs space-y-1">
+        <div class="text-slate-500">專屬通關密語：</div>
+        <div id="modalRoomCodeText" class="font-mono font-bold text-slate-900 text-sm select-all">---</div>
+      </div>
+
+      <button id="btnCopyJoinUrl" type="button" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow transition active:scale-95 flex items-center justify-center gap-1.5">
+        <span>📋</span><span>複製專屬連結</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 圖片點擊放大燈箱 -->
+  <div id="imageLightbox" class="hidden fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
+    <img id="lightboxImg" alt="放大預覽" class="max-w-full max-h-[90vh] rounded-xl shadow-2xl object-contain" />
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. 內建高質感 SVG 預設頭像
+      // ==========================================
+      const DEFAULT_SANTA_AVATAR = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">' +
+        '<rect width="120" height="120" fill="#DC2626"/>' +
+        '<circle cx="60" cy="68" r="34" fill="#FDE6D2"/>' +
+        '<path d="M26 68 Q26 112 60 114 Q94 112 94 68 Q78 78 60 76 Q42 78 26 68 Z" fill="#FFFFFF"/>' +
+        '<path d="M24 52 Q60 12 96 52 Z" fill="#B91C1C"/>' +
+        '<rect x="20" y="45" width="80" height="13" rx="6.5" fill="#FFFFFF"/>' +
+        '<circle cx="98" cy="42" r="9" fill="#FFFFFF"/>' +
+        '<circle cx="48" cy="61" r="3.5" fill="#1E293B"/>' +
+        '<circle cx="72" cy="61" r="3.5" fill="#1E293B"/>' +
+        '<circle cx="60" cy="69" r="5" fill="#F87171"/>' +
+        '<path d="M44 75 Q52 82 60 75 Q68 82 76 75" fill="none" stroke="#E2E8F0" stroke-width="4" stroke-linecap="round"/>' +
+        '</svg>'
+      );
+
+      const DEFAULT_ELF_AVATAR = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">' +
+        '<rect width="120" height="120" fill="#059669"/>' +
+        '<polygon points="18,62 32,53 32,71" fill="#FCD34D"/>' +
+        '<polygon points="102,62 88,53 88,71" fill="#FCD34D"/>' +
+        '<circle cx="60" cy="66" r="32" fill="#FDE6D2"/>' +
+        '<path d="M27 50 L60 14 L93 50 Z" fill="#DC2626"/>' +
+        '<rect x="23" y="45" width="74" height="11" rx="5.5" fill="#FBBF24"/>' +
+        '<circle cx="60" cy="14" r="7" fill="#FBBF24"/>' +
+        '<circle cx="49" cy="62" r="3.5" fill="#1E293B"/>' +
+        '<circle cx="71" cy="62" r="3.5" fill="#1E293B"/>' +
+        '<circle cx="41" cy="70" r="4" fill="#FCA5A5"/>' +
+        '<circle cx="79" cy="70" r="4" fill="#FCA5A5"/>' +
+        '<path d="M51 75 Q60 83 69 75" fill="none" stroke="#DC2626" stroke-width="3.5" stroke-linecap="round"/>' +
+        '</svg>'
+      );
+
+      // 安全媒體 MIME Type 白名單
+      const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+      const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm'];
+      const MAX_VIDEO_BYTES = 18 * 1024 * 1024; // 18MB 上限保護
+
+      // 暖心聖誕快捷台詞範本
+      const QUICK_PHRASES = [
+        { role: 'santa', text: 'Ho Ho Ho！聖誕老公公看到你的訊息囉！🎅✨' },
+        { role: 'elf', text: '報告聖誕老公公！小精靈正在幫他檢查乖寶寶名單～📋✨' },
+        { role: 'santa', text: '今年有沒有乖乖聽爸爸媽媽的話、好好吃飯睡覺呀？🎄' },
+        { role: 'elf', text: '北極禮物工廠正在加班打包禮物中！🎁🦌' },
+        { role: 'santa', text: '記得晚上要早點刷牙睡覺，雪橇才能飛去你家喔！🛷❄️' }
+      ];
+
+      // ==========================================
+      // 2. 應用程式狀態管理
+      // ==========================================
+      const state = {
+        mode: null, // 'host' | 'kid'
+        roomId: '',
+        peer: null,
+        activeConn: null,
+        lockedKidPeerId: null, // 單一連線白名單鎖定 ID
+        reconnectTimer: null,
+        soundEnabled: true,
+        activeRole: 'santa', // 'santa' | 'elf' | 'kid'
+        groupName: '北極聖誕秘密基地 (3)',
+        profiles: {
+          santa: { name: '聖誕老公公', avatar: DEFAULT_SANTA_AVATAR },
+          elf: { name: '聖誕小精靈', avatar: DEFAULT_ELF_AVATAR },
+          kid: { name: '我', avatar: '' }
+        },
+        messages: []
+      };
+
+      // 紀錄本機建立的 Blob URL，便於管理與識別
+      const activeVideoBlobUrls = new Set();
+
+      // ==========================================
+      // 3. 工具函式：Toast 提示、時間、音效、圖片壓縮
+      // ==========================================
+      function showToast(msg, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        const bgClass = type === 'error' ? 'bg-rose-600' : type === 'success' ? 'bg-emerald-600' : 'bg-slate-800';
+        el.className = `${bgClass} text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-xl transition-all duration-300 opacity-0 translate-y-2 text-center`;
+        el.textContent = msg; // 嚴格純文字渲染
+        container.appendChild(el);
+        requestAnimationFrame(() => {
+          el.classList.remove('opacity-0', 'translate-y-2');
+        });
+        setTimeout(() => {
+          el.classList.add('opacity-0', '-translate-y-2');
+          setTimeout(() => el.remove(), 300);
+        }, 3200);
+      }
+
+      function formatTimeHHMM(date = new Date()) {
+        const h = String(date.getHours()).padStart(2, '0');
+        const m = String(date.getMinutes()).padStart(2, '0');
+        return `${h}:${m}`;
+      }
+
+      function getTodayDateString() {
+        const d = new Date();
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+      }
+
+      function generateSecureRoomId() {
+        const rand = Math.floor(1000 + Math.random() * 9000);
+        return `santa-xmas-2026-${rand}`;
+      }
+
+      function getDirectJoinUrl(roomId) {
+        return `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(roomId)}`;
+      }
+
+      // Web Audio API 合成聖誕清脆鈴聲提示音
+      function playChimeSound() {
+        if (!state.soundEnabled) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const now = ctx.currentTime;
+          [659.25, 880, 1046.5].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+            gain.gain.setValueAtTime(0.1, now + idx * 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.32);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.1);
+            osc.stop(now + idx * 0.1 + 0.34);
+          });
+        } catch (e) {
+          // 忽略瀏覽器未互動前的播放限制
+        }
+      }
+
+      // 前端 Canvas 自動壓縮圖片至最大寬度 600px、品質 0.7 的 DataURL
+      function compressImageToDataUrl(file, maxWidth = 600, quality = 0.7) {
+        return new Promise((resolve, reject) => {
+          if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+            reject(new Error('不支援的圖片格式，僅允許 JPG、PNG、WebP 或 GIF。'));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            const img = new Image();
+            img.onload = function () {
+              let width = img.width;
+              let height = img.height;
+              if (width > maxWidth) {
+                height = Math.round((height * maxWidth) / width);
+                width = maxWidth;
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, width, height);
+              const compressed = canvas.toDataURL('image/jpeg', quality);
+              resolve(compressed);
+            };
+            img.onerror = () => reject(new Error('圖片解析失敗'));
+            img.src = ev.target.result;
+          };
+          reader.onerror = () => reject(new Error('檔案讀取失敗'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // ==========================================
+      // 4. 純文字安全渲染聊天氣泡 (嚴禁 innerHTML 塞動態字串)
+      // ==========================================
+      function renderChatMessages(containerId) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+
+        container.textContent = '';
+
+        if (state.messages.length === 0) {
+          const emptyWrap = document.createElement('div');
+          emptyWrap.className = 'text-center my-6';
+          const badge = document.createElement('span');
+          badge.className = 'inline-block bg-black/25 text-white text-xs px-3.5 py-1.5 rounded-full';
+          badge.textContent = '🎄 北極秘密群組已連線，開始跟聖誕老公公聊天吧！';
+          emptyWrap.appendChild(badge);
+          container.appendChild(emptyWrap);
+          return;
+        }
+
+        state.messages.forEach((msg) => {
+          const isKid = msg.sender === 'kid';
+          const row = document.createElement('div');
+          row.className = isKid
+            ? 'flex items-end justify-end gap-1.5 msg-pop'
+            : 'flex items-start justify-start gap-2 msg-pop';
+
+          if (!isKid) {
+            // 左側：聖誕老公公 (santa) 或 聖誕小精靈 (elf)
+            const profile = state.profiles[msg.sender] || state.profiles.santa;
+
+            const avatar = document.createElement('img');
+            avatar.src = profile.avatar;
+            avatar.alt = profile.name;
+            avatar.className = 'w-9 h-9 rounded-full object-cover border border-white/60 shadow-xs shrink-0 bg-white mt-0.5';
+            row.appendChild(avatar);
+
+            const col = document.createElement('div');
+            col.className = 'flex flex-col items-start max-w-[76%]';
+
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'text-[11px] font-medium text-white/95 mb-1 ml-0.5 drop-shadow-xs';
+            nameSpan.textContent = profile.name; // 純文字安全綁定
+            col.appendChild(nameSpan);
+
+            const bubbleLine = document.createElement('div');
+            bubbleLine.className = 'flex items-end gap-1.5';
+
+            const bubble = buildBubbleElement(msg, false);
+            bubbleLine.appendChild(bubble);
+
+            const timeSpan = document.createElement('span');
+            timeSpan.className = 'text-[10px] text-white/90 shrink-0 mb-0.5';
+            timeSpan.textContent = msg.time;
+            bubbleLine.appendChild(timeSpan);
+
+            col.appendChild(bubbleLine);
+            row.appendChild(col);
+          } else {
+            // 右側：寶貝 (kid)
+            const metaCol = document.createElement('div');
+            metaCol.className = 'flex flex-col items-end text-[10px] text-white/90 shrink-0 mb-0.5 leading-tight';
+
+            const readSpan = document.createElement('span');
+            readSpan.textContent = '已讀';
+            metaCol.appendChild(readSpan);
+
+            const timeSpan = document.createElement('span');
+            timeSpan.textContent = msg.time;
+            metaCol.appendChild(timeSpan);
+
+            row.appendChild(metaCol);
+
+            const bubble = buildBubbleElement(msg, true);
+            row.appendChild(bubble);
+          }
+
+          container.appendChild(row);
+        });
+
+        container.scrollTop = container.scrollHeight;
+      }
+
+      function buildBubbleElement(msg, isKid) {
+        const bubble = document.createElement('div');
+        bubble.className = isKid
+          ? 'relative bg-[#85E249] text-slate-900 px-3.5 py-2 rounded-2xl rounded-tr-sm shadow-xs bubble-right max-w-full break-words'
+          : 'relative bg-white text-slate-800 px-3.5 py-2 rounded-2xl rounded-tl-sm shadow-xs bubble-left max-w-full break-words';
+
+        if (msg.type === 'text') {
+          const p = document.createElement('p');
+          p.className = 'text-sm leading-relaxed whitespace-pre-wrap';
+          p.textContent = msg.content; // 嚴格純文字渲染，防範 XSS
+          bubble.appendChild(p);
+        } else if (msg.type === 'image') {
+          bubble.classList.remove('px-3.5', 'py-2');
+          bubble.classList.add('p-1.5');
+          const img = document.createElement('img');
+          img.src = msg.content;
+          img.alt = '傳送的照片';
+          img.className = 'max-w-[200px] sm:max-w-[240px] max-h-60 rounded-xl object-cover cursor-zoom-in block';
+          img.onclick = () => {
+            const lb = document.getElementById('imageLightbox');
+            document.getElementById('lightboxImg').src = msg.content;
+            lb.classList.remove('hidden');
+          };
+          bubble.appendChild(img);
+        } else if (msg.type === 'video') {
+          bubble.classList.remove('px-3.5', 'py-2');
+          bubble.classList.add('p-1.5');
+          const video = document.createElement('video');
+          video.src = msg.content;
+          video.controls = true;
+          video.playsInline = true;
+          video.preload = 'metadata';
+          video.className = 'max-w-[220px] sm:max-w-[260px] max-h-64 rounded-xl bg-black block';
+          bubble.appendChild(video);
+        }
+
+        return bubble;
+      }
+
+      function refreshAllViews() {
+        document.title = state.groupName;
+        if (state.mode === 'host') {
+          document.getElementById('monitorGroupTitle').textContent = state.groupName;
+          renderChatMessages('hostMonitorMessages');
+        } else if (state.mode === 'kid') {
+          document.getElementById('kidHeaderGroupName').textContent = state.groupName;
+          renderChatMessages('kidChatMessages');
+        }
+      }
+
+      // 校驗傳入的訊息物件安全性
+      function sanitizeMessageObject(raw, forcedSender = null) {
+        if (!raw || typeof raw !== 'object') return null;
+        const validSenders = ['santa', 'elf', 'kid'];
+        const sender = forcedSender || (validSenders.includes(raw.sender) ? raw.sender : 'santa');
+        const validTypes = ['text', 'image', 'video'];
+        if (!validTypes.includes(raw.type)) return null;
+        if (typeof raw.content !== 'string' || !raw.content.trim()) return null;
+
+        if (raw.type === 'image' && !raw.content.startsWith('data:image/')) return null;
+        if (raw.type === 'video' && !raw.content.startsWith('blob:') && !raw.content.startsWith('data:video/')) return null;
+
+        return {
+          id: typeof raw.id === 'string' ? raw.id.slice(0, 64) : 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          sender: sender,
+          type: raw.type,
+          content: raw.type === 'text' ? raw.content.slice(0, 1200) : raw.content,
+          time: typeof raw.time === 'string' ? raw.time.slice(0, 12) : formatTimeHHMM()
+        };
+      }
+
+      // ==========================================
+      // 5. 導演端 (Host) 核心邏輯與安全防護
+      // ==========================================
+      function initHostMode() {
+        state.mode = 'host';
+        state.roomId = generateSecureRoomId();
+
+        document.getElementById('entryScreen').classList.add('hidden');
+        document.getElementById('hostDashboard').classList.remove('hidden');
+
+        // 顯示高強度專屬房號與產生 QR Code
+        document.getElementById('hostRoomCodeDisplay').textContent = state.roomId;
+        document.getElementById('modalRoomCodeText').textContent = state.roomId;
+
+        const joinUrl = getDirectJoinUrl(state.roomId);
+        const qrBox = document.getElementById('qrcodeCanvasBox');
+        qrBox.textContent = '';
+        new QRCode(qrBox, {
+          text: joinUrl,
+          width: 196,
+          height: 196,
+          colorDark: '#0f172a',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+
+        syncHostSettingsUI();
+        renderQuickPhrases();
+
+        // 預設加入一則溫暖開場白
+        appendHostMessage({
+          id: 'welcome-' + Date.now(),
+          sender: 'santa',
+          type: 'text',
+          content: 'Ho Ho Ho！歡迎來到北極聖誕秘密基地！我是聖誕老公公，旁邊是我的小幫手聖誕小精靈喔！🎅🎄',
+          time: formatTimeHHMM()
+        }, false);
+
+        startHostPeer();
+      }
+
+      function startHostPeer() {
+        if (state.peer) {
+          state.peer.destroy();
+        }
+        const peer = new Peer(state.roomId, { debug: 1 });
+        state.peer = peer;
+
+        peer.on('open', (id) => {
+          updateHostConnUI('waiting', `等待寶貝掃碼連線 (${id})`);
+          document.getElementById('qrModal').classList.remove('hidden');
+        });
+
+        peer.on('connection', (incomingConn) => {
+          // 【安全防護 2：白名單單一連線鎖定】
+          if (state.lockedKidPeerId && incomingConn.peer !== state.lockedKidPeerId) {
+            console.warn('攔截未知第三方連線：', incomingConn.peer);
+            incomingConn.on('open', () => incomingConn.close());
+            incomingConn.close();
+            showToast('🛡️ 已自動拒絕一筆未知裝置的連線請求！', 'error');
+            return;
+          }
+
+          // 鎖定第一位連入的寶貝平板
+          state.lockedKidPeerId = incomingConn.peer;
+          state.activeConn = incomingConn;
+          document.getElementById('btnUnlockPeer').classList.remove('hidden');
+
+          incomingConn.on('open', () => {
+            updateHostConnUI('connected', '已安全鎖定寶貝平板 🟢');
+            document.getElementById('qrModal').classList.add('hidden');
+            showToast('🎉 寶貝已安全連線進入群組！', 'success');
+            playChimeSound();
+
+            // 連線成功立即同步完整群組名稱、頭像與歷史訊息
+            broadcastFullStateToKid();
+          });
+
+          incomingConn.on('data', (packet) => {
+            handleHostIncomingData(incomingConn, packet);
+          });
+
+          incomingConn.on('close', () => {
+            updateHostConnUI('waiting', '寶貝平板暫時斷線（等待自動重連...）');
+          });
+
+          incomingConn.on('error', () => {
+            updateHostConnUI('error', '連線異常，等待平板重新連線...');
+          });
+        });
+
+        peer.on('error', (err) => {
+          console.error('Host Peer 錯誤:', err);
+          if (err.type === 'unavailable-id') {
+            state.roomId = generateSecureRoomId();
+            document.getElementById('hostRoomCodeDisplay').textContent = state.roomId;
+            startHostPeer();
+          } else {
+            updateHostConnUI('error', '信令伺服器連線異常，請檢查網路');
+          }
+        });
+      }
+
+      function handleHostIncomingData(conn, packet) {
+        // 白名單二次驗證
+        if (conn.peer !== state.lockedKidPeerId) {
+          conn.close();
+          return;
+        }
+        if (!packet || typeof packet !== 'object') return;
+
+        if (packet.type === 'NEW_MESSAGE' && packet.message) {
+          const cleanMsg = sanitizeMessageObject(packet.message, 'kid');
+          if (!cleanMsg) return;
+
+          if (!state.messages.some((m) => m.id === cleanMsg.id)) {
+            state.messages.push(cleanMsg);
+            refreshAllViews();
+            playChimeSound();
+
+            // 閃爍「新回覆！」徽章提醒導演
+            const badge = document.getElementById('newKidReplyBadge');
+            badge.classList.remove('hidden');
+            clearTimeout(badge._timer);
+            badge._timer = setTimeout(() => {
+              badge.classList.add('hidden');
+            }, 4500);
+          }
+        } else if (packet.type === 'REQUEST_SYNC') {
+          broadcastFullStateToKid();
+        }
+      }
+
+      function broadcastFullStateToKid() {
+        if (!state.activeConn || !state.activeConn.open) return;
+        // 過濾掉無法跨機傳輸的本機 blob: URL，避免對方破圖
+        const serializableMessages = state.messages.filter(
+          (m) => !(m.type === 'video' && m.content.startsWith('blob:'))
+        );
+        state.activeConn.send({
+          type: 'SYNC_STATE',
+          groupName: state.groupName,
+          profiles: state.profiles,
+          messages: serializableMessages
+        });
+      }
+
+      function updateHostConnUI(status, text) {
+        const badge = document.getElementById('hostConnBadge');
+        const dot = document.getElementById('hostConnDot');
+        const label = document.getElementById('hostConnText');
+        label.textContent = text;
+
+        if (status === 'connected') {
+          badge.className = 'inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-medium';
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        } else if (status === 'error') {
+          badge.className = 'inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-medium';
+          dot.className = 'w-2 h-2 rounded-full bg-rose-400 animate-pulse';
+        } else {
+          badge.className = 'inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-medium';
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        }
+      }
+
+      function appendHostMessage(msg, shouldBroadcast = true) {
+        state.messages.push(msg);
+        refreshAllViews();
+        if (shouldBroadcast && state.activeConn && state.activeConn.open) {
+          state.activeConn.send({
+            type: 'NEW_MESSAGE',
+            message: msg
+          });
+        }
+      }
+
+      function syncHostSettingsUI() {
+        document.getElementById('inputGroupName').value = state.groupName;
+        document.getElementById('inputKidName').value = state.profiles.kid.name;
+        document.getElementById('inputSantaName').value = state.profiles.santa.name;
+        document.getElementById('inputElfName').value = state.profiles.elf.name;
+
+        document.getElementById('settingSantaAvatar').src = state.profiles.santa.avatar;
+        document.getElementById('settingElfAvatar').src = state.profiles.elf.avatar;
+        document.getElementById('btnRoleSantaImg').src = state.profiles.santa.avatar;
+        document.getElementById('btnRoleElfImg').src = state.profiles.elf.avatar;
+
+        document.getElementById('btnRoleSantaName').textContent = state.profiles.santa.name;
+        document.getElementById('btnRoleElfName').textContent = state.profiles.elf.name;
+        document.getElementById('btnRoleKidName').textContent = `代打${state.profiles.kid.name}`;
+
+        selectActiveRole(state.activeRole);
+      }
+
+      function selectActiveRole(role) {
+        state.activeRole = role;
+        const badge = document.getElementById('activeRoleBadge');
+        if (role === 'santa') {
+          badge.textContent = `目前扮演：${state.profiles.santa.name}`;
+          badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700';
+        } else if (role === 'elf') {
+          badge.textContent = `目前扮演：${state.profiles.elf.name}`;
+          badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+        } else {
+          badge.textContent = `目前扮演：代打${state.profiles.kid.name}`;
+          badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-lime-100 text-lime-800';
+        }
+
+        document.querySelectorAll('.role-switch-btn').forEach((btn) => {
+          const r = btn.getAttribute('data-role');
+          if (r === role) {
+            btn.className = 'role-switch-btn flex flex-col items-center justify-center p-2.5 rounded-xl border-2 border-red-500 bg-red-50 text-red-800 font-bold text-xs transition active:scale-95 shadow-xs';
+          } else {
+            btn.className = 'role-switch-btn flex flex-col items-center justify-center p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-bold text-xs transition active:scale-95';
+          }
+        });
+      }
+
+      function renderQuickPhrases() {
+        const box = document.getElementById('quickPhrasesBox');
+        box.textContent = '';
+        QUICK_PHRASES.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isSanta = item.role === 'santa';
+          btn.className = isSanta
+            ? 'text-left text-[11px] px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-800 border border-red-200 transition active:scale-95'
+            : 'text-left text-[11px] px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition active:scale-95';
+          btn.textContent = (isSanta ? '🎅 ' : '🧝 ') + item.text;
+          btn.onclick = () => {
+            selectActiveRole(item.role);
+            appendHostMessage({
+              id: 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              sender: item.role,
+              type: 'text',
+              content: item.text,
+              time: formatTimeHHMM()
+            }, true);
+          };
+          box.appendChild(btn);
+        });
+      }
+
+      // ==========================================
+      // 6. 存檔管理：匯出紀錄檔 (.json) & 匯入紀錄檔 (.json)
+      // ==========================================
+      function exportBackupJson() {
+        let skippedVideoCount = 0;
+        const exportMessages = state.messages.map((msg) => {
+          // 若訊息包含本機 Blob URL 影片無法序列化進 JSON，轉為文字提示保存紀錄
+          if (msg.type === 'video' && msg.content.startsWith('blob:')) {
+            skippedVideoCount++;
+            return {
+              id: msg.id,
+              sender: msg.sender,
+              type: 'text',
+              content: '🎬 [已傳送一段聖誕影片]',
+              time: msg.time
+            };
+          }
+          return {
+            id: msg.id,
+            sender: msg.sender,
+            type: msg.type,
+            content: msg.content,
+            time: msg.time
+          };
+        });
+
+        const backupPayload = {
+          app: 'NorthPoleSantaChat',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          groupName: state.groupName,
+          profiles: {
+            santa: {
+              name: state.profiles.santa.name,
+              avatar: state.profiles.santa.avatar
+            },
+            elf: {
+              name: state.profiles.elf.name,
+              avatar: state.profiles.elf.avatar
+            },
+            kid: {
+              name: state.profiles.kid.name
+            }
+          },
+          messages: exportMessages
+        };
+
+        const jsonStr = JSON.stringify(backupPayload, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+        const downloadUrl = URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = downloadUrl;
+        a.download = `santa-chat-backup-${getTodayDateString()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(downloadUrl), 2000);
+
+        if (skippedVideoCount > 0) {
+          showToast(`已匯出紀錄檔！（註：${skippedVideoCount} 則本機大型影片已轉為文字標記保存）`, 'success');
+        } else {
+          showToast('📥 聖誕紀錄檔已匯出下載，隔天可隨時匯入接續！', 'success');
+        }
+      }
+
+      function importBackupJson(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!parsed || parsed.app !== 'NorthPoleSantaChat' || !Array.isArray(parsed.messages)) {
+              throw new Error('存檔格式不正確，請選擇本系統匯出的 .json 紀錄檔！');
+            }
+
+            // 還原群組名稱
+            if (typeof parsed.groupName === 'string' && parsed.groupName.trim()) {
+              state.groupName = parsed.groupName.trim().slice(0, 24);
+            }
+
+            // 還原角色名稱與 Base64 頭像
+            if (parsed.profiles && typeof parsed.profiles === 'object') {
+              if (parsed.profiles.santa) {
+                state.profiles.santa.name = String(parsed.profiles.santa.name || '聖誕老公公').slice(0, 16);
+                if (typeof parsed.profiles.santa.avatar === 'string' && parsed.profiles.santa.avatar.startsWith('data:image/')) {
+                  state.profiles.santa.avatar = parsed.profiles.santa.avatar;
+                }
+              }
+              if (parsed.profiles.elf) {
+                state.profiles.elf.name = String(parsed.profiles.elf.name || '聖誕小精靈').slice(0, 16);
+                if (typeof parsed.profiles.elf.avatar === 'string' && parsed.profiles.elf.avatar.startsWith('data:image/')) {
+                  state.profiles.elf.avatar = parsed.profiles.elf.avatar;
+                }
+              }
+              if (parsed.profiles.kid) {
+                state.profiles.kid.name = String(parsed.profiles.kid.name || '我').slice(0, 16);
+              }
+            }
+
+            // 還原並嚴格驗證每則歷史訊息
+            const restoredMessages = parsed.messages
+              .map((m) => sanitizeMessageObject(m))
+              .filter(Boolean);
+
+            state.messages = restoredMessages;
+
+            syncHostSettingsUI();
+            refreshAllViews();
+
+            // 若寶貝端已在線上，立即將還原後的完整狀態廣播同步過去
+            if (state.activeConn && state.activeConn.open) {
+              broadcastFullStateToKid();
+              showToast(`📤 已成功匯入 ${restoredMessages.length} 則紀錄並同步至寶貝平板！`, 'success');
+            } else {
+              showToast(`📤 已成功匯入 ${restoredMessages.length} 則紀錄與頭像！待寶貝連上線將自動同步。`, 'success');
+            }
+          } catch (err) {
+            showToast(err.message || '讀取紀錄檔失敗，檔案可能已損毀。', 'error');
+          }
+        };
+        reader.onerror = () => showToast('無法讀取選擇的檔案', 'error');
+        reader.readAsText(file);
+      }
+
+      // ==========================================
+      // 7. 寶貝端 (Kid) 純淨聊天室與白名單驗證
+      // ==========================================
+      function initKidMode(targetRoomId) {
+        const cleanRoom = (targetRoomId || '').trim();
+        if (!cleanRoom) {
+          showToast('請輸入北極通關密語！', 'error');
+          return;
+        }
+
+        state.mode = 'kid';
+        state.roomId = cleanRoom;
+
+        document.getElementById('entryScreen').classList.add('hidden');
+        document.getElementById('kidChatScreen').classList.remove('hidden');
+
+        refreshAllViews();
+        startKidPeer();
+      }
+
+      function startKidPeer() {
+        if (state.peer) {
+          state.peer.destroy();
+        }
+        updateKidConnUI('connecting', '正在連線至北極基地...');
+
+        const peer = new Peer({ debug: 1 });
+        state.peer = peer;
+
+        peer.on('open', () => {
+          connectKidToHost();
+        });
+
+        // 【安全防護 2：寶貝端拒絕任何主動連入的陌生請求】
+        peer.on('connection', (unknownConn) => {
+          unknownConn.close();
+        });
+
+        peer.on('error', (err) => {
+          console.error('Kid Peer 錯誤:', err);
+          updateKidConnUI('offline', '重連中...（3 秒後自動嘗試）');
+          scheduleKidReconnect();
+        });
+      }
+
+      function connectKidToHost() {
+        if (!state.peer || state.peer.destroyed) return;
+        if (state.activeConn && state.activeConn.open) return;
+
+        const conn = state.peer.connect(state.roomId, { reliable: true });
+        state.activeConn = conn;
+
+        conn.on('open', () => {
+          // 嚴格驗證對方 Peer ID 必須完全符合通關密語
+          if (conn.peer !== state.roomId) {
+            conn.close();
+            return;
+          }
+          clearTimeout(state.reconnectTimer);
+          updateKidConnUI('online', '聖誕老公公與小精靈在線上');
+          conn.send({ type: 'REQUEST_SYNC' });
+        });
+
+        conn.on('data', (packet) => {
+          // 雙重白名單驗證來源
+          if (conn.peer !== state.roomId) {
+            conn.close();
+            return;
+          }
+          if (!packet || typeof packet !== 'object') return;
+
+          if (packet.type === 'SYNC_STATE') {
+            if (typeof packet.groupName === 'string' && packet.groupName.trim()) {
+              state.groupName = packet.groupName.trim().slice(0, 24);
+            }
+            if (packet.profiles && typeof packet.profiles === 'object') {
+              applyIncomingProfiles(packet.profiles);
+            }
+            if (Array.isArray(packet.messages)) {
+              state.messages = packet.messages
+                .map((m) => sanitizeMessageObject(m))
+                .filter(Boolean);
+            }
+            refreshAllViews();
+          } else if (packet.type === 'NEW_MESSAGE' && packet.message) {
+            // 若為影片傳輸，支援 ArrayBuffer + mimeType 轉成安全本機 Blob URL
+            if (packet.message.type === 'video' && packet.message.videoBuffer) {
+              const mime = ALLOWED_VIDEO_TYPES.includes(packet.message.mimeType)
+                ? packet.message.mimeType
+                : 'video/mp4';
+              const videoBlob = new Blob([packet.message.videoBuffer], { type: mime });
+              const blobUrl = URL.createObjectURL(videoBlob);
+              activeVideoBlobUrls.add(blobUrl);
+
+              const videoMsg = sanitizeMessageObject({
+                id: packet.message.id,
+                sender: packet.message.sender,
+                type: 'video',
+                content: blobUrl,
+                time: packet.message.time
+              });
+              if (videoMsg && !state.messages.some((m) => m.id === videoMsg.id)) {
+                state.messages.push(videoMsg);
+                refreshAllViews();
+                playChimeSound();
+              }
+              return;
+            }
+
+            const cleanMsg = sanitizeMessageObject(packet.message);
+            if (cleanMsg && !state.messages.some((m) => m.id === cleanMsg.id)) {
+              state.messages.push(cleanMsg);
+              refreshAllViews();
+              playChimeSound();
+            }
+          } else if (packet.type === 'UPDATE_META') {
+            if (typeof packet.groupName === 'string' && packet.groupName.trim()) {
+              state.groupName = packet.groupName.trim().slice(0, 24);
+            }
+            if (packet.profiles && typeof packet.profiles === 'object') {
+              applyIncomingProfiles(packet.profiles);
+            }
+            refreshAllViews();
+          }
+        });
+
+        conn.on('close', () => {
+          updateKidConnUI('offline', '重連中...（正在重新連線北極基地）');
+          scheduleKidReconnect();
+        });
+
+        conn.on('error', () => {
+          updateKidConnUI('offline', '重連中...（訊號微弱）');
+          scheduleKidReconnect();
+        });
+      }
+
+      function applyIncomingProfiles(profiles) {
+        if (profiles.santa) {
+          state.profiles.santa.name = String(profiles.santa.name || '聖誕老公公').slice(0, 16);
+          if (typeof profiles.santa.avatar === 'string' && profiles.santa.avatar.startsWith('data:image/')) {
+            state.profiles.santa.avatar = profiles.santa.avatar;
+          }
+        }
+        if (profiles.elf) {
+          state.profiles.elf.name = String(profiles.elf.name || '聖誕小精靈').slice(0, 16);
+          if (typeof profiles.elf.avatar === 'string' && profiles.elf.avatar.startsWith('data:image/')) {
+            state.profiles.elf.avatar = profiles.elf.avatar;
+          }
+        }
+        if (profiles.kid) {
+          state.profiles.kid.name = String(profiles.kid.name || '我').slice(0, 16);
+        }
+      }
+
+      function scheduleKidReconnect() {
+        clearTimeout(state.reconnectTimer);
+        state.reconnectTimer = setTimeout(() => {
+          if (state.mode === 'kid') {
+            if (!state.peer || state.peer.destroyed) {
+              startKidPeer();
+            } else {
+              connectKidToHost();
+            }
+          }
+        }, 3000);
+      }
+
+      function updateKidConnUI(status, text) {
+        const dot = document.getElementById('kidConnDot');
+        const label = document.getElementById('kidStatusText');
+        label.textContent = text;
+        if (status === 'online') {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+        } else if (status === 'offline') {
+          dot.className = 'w-2 h-2 rounded-full bg-rose-400 animate-pulse shrink-0';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0';
+        }
+      }
+
+      // ==========================================
+      // 8. 事件監聽器綁定
+      // ==========================================
+      window.addEventListener('DOMContentLoaded', () => {
+        // 檢查網址是否帶有 ?room= 參數，若有則自動進入寶貝純淨聊天室模式
+        const params = new URLSearchParams(window.location.search);
+        const roomParam = params.get('room');
+        if (roomParam && roomParam.trim()) {
+          initKidMode(roomParam.trim());
+          return;
+        }
+
+        // 入口畫面事件
+        document.getElementById('btnStartHost').addEventListener('click', initHostMode);
+
+        document.getElementById('btnShowKidJoin').addEventListener('click', () => {
+          const box = document.getElementById('manualJoinBox');
+          box.classList.remove('hidden');
+          document.getElementById('manualRoomInput').focus();
+        });
+
+        document.getElementById('btnManualConnect').addEventListener('click', () => {
+          initKidMode(document.getElementById('manualRoomInput').value);
+        });
+
+        document.getElementById('manualRoomInput').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            initKidMode(e.target.value);
+          }
+        });
+
+        // 導演端角色切換
+        document.querySelectorAll('.role-switch-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectActiveRole(btn.getAttribute('data-role'));
+          });
+        });
+
+        // 導演端發送文字
+        const hostInput = document.getElementById('hostTextInput');
+        function handleHostSendText() {
+          const text = hostInput.value.trim();
+          if (!text) return;
+          appendHostMessage({
+            id: 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            sender: state.activeRole,
+            type: 'text',
+            content: text,
+            time: formatTimeHHMM()
+          }, true);
+          hostInput.value = '';
+        }
+
+        document.getElementById('btnHostSendText').addEventListener('click', handleHostSendText);
+        hostInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            handleHostSendText();
+          }
+        });
+
+        // 導演端傳送照片（前端自動壓縮至 600px、品質 0.7）
+        document.getElementById('hostPhotoInput').addEventListener('change', async (e) => {
+          const file = e.target.files[0];
+          e.target.value = '';
+          if (!file) return;
+          try {
+            showToast('正在壓縮並傳送照片...');
+            const compressedUrl = await compressImageToDataUrl(file, 600, 0.7);
+            appendHostMessage({
+              id: 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              sender: state.activeRole,
+              type: 'image',
+              content: compressedUrl,
+              time: formatTimeHHMM()
+            }, true);
+            showToast('照片已成功傳送！', 'success');
+          } catch (err) {
+            showToast(err.message || '照片傳送失敗', 'error');
+          }
+        });
+
+        // 導演端傳送本機影片（透過 ArrayBuffer 傳輸並在雙方氣泡播放）
+        document.getElementById('hostVideoInput').addEventListener('change', async (e) => {
+          const file = e.target.files[0];
+          e.target.value = '';
+          if (!file) return;
+          if (!ALLOWED_VIDEO_TYPES.includes(file.type)) {
+            showToast('僅支援 MP4、MOV 或 WebM 格式影片', 'error');
+            return;
+          }
+          if (file.size > MAX_VIDEO_BYTES) {
+            showToast('影片超過 18MB，點對點傳送可能過慢，建議先剪短後再傳！', 'error');
+            return;
+          }
+
+          try {
+            showToast('正在準備影片並傳送至平板...');
+            const localBlobUrl = URL.createObjectURL(file);
+            activeVideoBlobUrls.add(localBlobUrl);
+            const msgId = 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+            const timeStr = formatTimeHHMM();
+
+            // 1. 導演監控窗本地立即顯示播放
+            appendHostMessage({
+              id: msgId,
+              sender: state.activeRole,
+              type: 'video',
+              content: localBlobUrl,
+              time: timeStr
+            }, false);
+
+            // 2. 透過 PeerJS 傳送 ArrayBuffer 給寶貝端
+            if (state.activeConn && state.activeConn.open) {
+              const buffer = await file.arrayBuffer();
+              state.activeConn.send({
+                type: 'NEW_MESSAGE',
+                message: {
+                  id: msgId,
+                  sender: state.activeRole,
+                  type: 'video',
+                  videoBuffer: buffer,
+                  mimeType: file.type,
+                  time: timeStr
+                }
+              });
+              showToast('影片已成功傳送至寶貝平板！', 'success');
+            } else {
+              showToast('目前平板尚未連線，影片已先顯示於導演監控窗');
+            }
+          } catch (err) {
+            showToast('影片處理失敗，請稍後再試', 'error');
+          }
+        });
+
+        // 存檔管理：匯出與匯入紀錄檔 (.json)
+        document.getElementById('btnExportSave').addEventListener('click', exportBackupJson);
+        document.getElementById('inputImportSave').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          e.target.value = '';
+          importBackupJson(file);
+        });
+
+        // 上傳聖誕老公公 / 小精靈大頭貼
+        document.getElementById('uploadSantaAvatar').addEventListener('change', async (e) => {
+          const file = e.target.files[0];
+          e.target.value = '';
+          if (!file) return;
+          try {
+            const avatarDataUrl = await compressImageToDataUrl(file, 240, 0.8);
+            state.profiles.santa.avatar = avatarDataUrl;
+            syncHostSettingsUI();
+            refreshAllViews();
+            sendMetaUpdateToKid();
+            showToast('聖誕老公公大頭貼已更新並同步！', 'success');
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+        });
+
+        document.getElementById('uploadElfAvatar').addEventListener('change', async (e) => {
+          const file = e.target.files[0];
+          e.target.value = '';
+          if (!file) return;
+          try {
+            const avatarDataUrl = await compressImageToDataUrl(file, 240, 0.8);
+            state.profiles.elf.avatar = avatarDataUrl;
+            syncHostSettingsUI();
+            refreshAllViews();
+            sendMetaUpdateToKid();
+            showToast('聖誕小精靈大頭貼已更新並同步！', 'success');
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+        });
+
+        // 修改群組名稱與成員顯示名稱
+        function sendMetaUpdateToKid() {
+          if (state.activeConn && state.activeConn.open) {
+            state.activeConn.send({
+              type: 'UPDATE_META',
+              groupName: state.groupName,
+              profiles: state.profiles
+            });
+          }
+        }
+
+        document.getElementById('inputGroupName').addEventListener('input', (e) => {
+          state.groupName = e.target.value.trim() || '北極聖誕秘密基地 (3)';
+          refreshAllViews();
+          sendMetaUpdateToKid();
+        });
+
+        document.getElementById('inputKidName').addEventListener('input', (e) => {
+          state.profiles.kid.name = e.target.value.trim() || '我';
+          syncHostSettingsUI();
+          sendMetaUpdateToKid();
+        });
+
+        document.getElementById('inputSantaName').addEventListener('input', (e) => {
+          state.profiles.santa.name = e.target.value.trim() || '聖誕老公公';
+          syncHostSettingsUI();
+          refreshAllViews();
+          sendMetaUpdateToKid();
+        });
+
+        document.getElementById('inputElfName').addEventListener('input', (e) => {
+          state.profiles.elf.name = e.target.value.trim() || '聖誕小精靈';
+          syncHostSettingsUI();
+          refreshAllViews();
+          sendMetaUpdateToKid();
+        });
+
+        // QR Code 彈窗與複製專屬連結
+        document.getElementById('btnOpenQrModal').addEventListener('click', () => {
+          document.getElementById('qrModal').classList.remove('hidden');
+        });
+        document.getElementById('btnCloseQrModal').addEventListener('click', () => {
+          document.getElementById('qrModal').classList.add('hidden');
+        });
+        document.getElementById('btnCopyJoinUrl').addEventListener('click', () => {
+          const url = getDirectJoinUrl(state.roomId);
+          const tempInput = document.createElement('input');
+          tempInput.value = url;
+          document.body.appendChild(tempInput);
+          tempInput.select();
+          document.execCommand('copy');
+          tempInput.remove();
+          showToast('已複製寶貝端專屬連結，可直接傳給平板開啟！', 'success');
+        });
+
+        // 解除單一裝置白名單鎖定
+        document.getElementById('btnUnlockPeer').addEventListener('click', () => {
+          if (state.activeConn) {
+            state.activeConn.close();
+          }
+          state.lockedKidPeerId = null;
+          state.activeConn = null;
+          document.getElementById('btnUnlockPeer').classList.add('hidden');
+          updateHostConnUI('waiting', `已解除鎖定，等待新裝置掃碼 (${state.roomId})`);
+          document.getElementById('qrModal').classList.remove('hidden');
+          showToast('已解除原裝置白名單鎖定，可讓新平板掃碼連入！', 'info');
+        });
+
+        // 音效開關與清空對話
+        document.getElementById('btnToggleSound').addEventListener('click', (e) => {
+          state.soundEnabled = !state.soundEnabled;
+          e.target.textContent = state.soundEnabled ? '🔔' : '🔕';
+          showToast(state.soundEnabled ? '已開啟新訊息提示音' : '已靜音提示音');
+        });
+
+        document.getElementById('btnClearChat').addEventListener('click', () => {
+          state.messages = [];
+          refreshAllViews();
+          broadcastFullStateToKid();
+          showToast('已清空目前對話紀錄');
+        });
+
+        // 寶貝端發送文字與照片
+        const kidInput = document.getElementById('kidTextInput');
+        function handleKidSendText() {
+          const text = kidInput.value.trim();
+          if (!text) return;
+          const msg = {
+            id: 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            sender: 'kid',
+            type: 'text',
+            content: text,
+            time: formatTimeHHMM()
+          };
+          state.messages.push(msg);
+          refreshAllViews();
+          kidInput.value = '';
+
+          if (state.activeConn && state.activeConn.open) {
+            state.activeConn.send({ type: 'NEW_MESSAGE', message: msg });
+          } else {
+            showToast('正在重新連線北極基地...');
+            connectKidToHost();
+          }
+        }
+
+        document.getElementById('btnKidSend').addEventListener('click', handleKidSendText);
+        kidInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            handleKidSendText();
+          }
+        });
+
+        document.getElementById('kidPhotoInput').addEventListener('change', async (e) => {
+          const file = e.target.files[0];
+          e.target.value = '';
+          if (!file) return;
+          try {
+            const compressedUrl = await compressImageToDataUrl(file, 600, 0.7);
+            const msg = {
+              id: 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              sender: 'kid',
+              type: 'image',
+              content: compressedUrl,
+              time: formatTimeHHMM()
+            };
+            state.messages.push(msg);
+            refreshAllViews();
+            if (state.activeConn && state.activeConn.open) {
+              state.activeConn.send({ type: 'NEW_MESSAGE', message: msg });
+            }
+          } catch (err) {
+            showToast(err.message || '照片傳送失敗', 'error');
+          }
+        });
+
+        // 平板休眠喚醒時自動檢查重連
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && state.mode === 'kid') {
+            if (!state.activeConn || !state.activeConn.open) {
+              connectKidToHost();
+            }
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
